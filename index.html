@@ -1,152 +1,446 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CodeForger html code Editor</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CodeForge Mini HTML Code Editor</title>
 <style>
-  :root {
-    --bg:#1e1e1e;
-    --bg-light:#f3f3f3;
-    --text:#d4d4d4;
-    --text-light:#1e1e1e;
-    --panel:#2d2d2d;
-    --panel-light:#fff;
-    --accent:#007acc;
-    --tab-active:#007acc;
-    --tab-text:#ccc;
-    --tab-text-light:#333; 
+  :root{
+    --bg:#0f1720; --panel:#0b1220; --muted:#94a3b8; --accent:#60a5fa;
+    --surface:#111318; --card:#0d1116; --text:#e6eef8; --mono: "Fira Code", monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;height:100vh;display:flex;flex-direction:column;
+    font-family:var(--mono);background:linear-gradient(180deg,#071226,#091826);color:var(--text)
   }
 
-  body {margin:0;font-family: monospace; display:flex; flex-direction:column; height:100vh; background:var(--bg); color:var(--text);}
-  header {display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:var(--panel);}
-  header h1 {margin:0; font-size:16px;}
-  .controls {display:flex; gap:8px; align-items:center;}
-  button, input[type=checkbox]{cursor:pointer; font-size:13px;}
-  .layout {flex:1; display:flex; overflow:hidden;}
-  .editors {display:flex; flex-direction:column; flex:1; min-width:200px; gap:4px;}
-  .tabs {display:flex; gap:4px; margin-bottom:4px;}
-  .tab {padding:4px 8px; border-radius:4px; background:var(--panel); color:var(--tab-text);}
-  .tab.active {background:var(--tab-active); color:#fff;}
-  textarea {flex:1; width:100%; resize:none; border:none; outline:none; padding:6px; background:var(--panel); color:var(--text);}
-  iframe {flex:1; border:none;}
-  .gutter {width:6px; cursor:col-resize; background:rgba(255,255,255,0.1);}
+  /* Top bar */
+  header{
+    display:flex;align-items:center;gap:12px;padding:10px 14px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    border-bottom:1px solid rgba(255,255,255,0.03);
+  }
+  header h1{margin:0;font-size:15px}
+  .controls{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg,#2563eb,#60a5fa);color:#062235;border:none}
+
+  /* Layout */
+  .container{flex:1;display:flex;min-height:0}
+  .left{
+    width:45%;min-width:260px;background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:8px;overflow:hidden
+  }
+  .right{flex:1;display:flex;flex-direction:column;min-width:300px}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px}
+  .tab{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.02);color:var(--muted);cursor:pointer;font-size:13px}
+  .tab.active{background:var(--accent);color:#022033}
+
+  /* Editor area */
+  .edit-area{flex:1;display:flex;gap:8px;min-height:0}
+  .pane{flex:1;display:flex;flex-direction:column;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));overflow:hidden;min-width:0}
+  .label{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.02);font-size:13px;color:var(--muted)}
+  textarea.code{
+    flex:1;padding:12px;font-family:var(--mono);font-size:13px;color:var(--text);background:transparent;border:0;outline:0;
+    line-height:1.5;resize:none;tab-size:4;white-space:pre;overflow:auto;
+  }
+
+  /* Autocomplete */
+  .autocomplete{
+    position:absolute;background:#07182a;border:1px solid rgba(255,255,255,0.04);border-radius:8px;padding:6px;display:none;z-index:50;
+    box-shadow:0 8px 24px rgba(2,6,23,0.6);min-width:180px;
+  }
+  .ac-item{padding:6px 8px;border-radius:6px;color:var(--text);cursor:pointer}
+  .ac-item:hover{background:rgba(255,255,255,0.02)}
+
+  /* Preview */
+  .preview-top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border-bottom:1px solid rgba(255,255,255,0.02)}
+  iframe#preview{flex:1;border:0;width:100%;min-height:0}
+
+  /* Gutter for resize */
+  .gutter{width:10px;cursor:col-resize;background:transparent;display:flex;align-items:center;justify-content:center}
+  .gutter .bar{width:4px;height:60px;background:rgba(255,255,255,0.03);border-radius:4px}
+
+  /* Light theme */
+  body.light{background:linear-gradient(180deg,#f7fbff,#eef6ff);color:#10202b}
+  body.light .left{background:#fff}
+  body.light .pane{background:#fff}
+  body.light .tab.active{background:#2563eb;color:#fff}
+
+  /* Responsive */
+  @media (max-width:900px){
+    .container{flex-direction:column}
+    .left{width:100%;min-width:0;height:50vh}
+    .gutter{display:none}
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>CodeForger html Editor</h1>
-  <div class="controls">
-    <button id="runBtn">Run ▶</button>
-    <label><input type="checkbox" id="autoRun"> Auto</label>
-    <button id="downloadBtn">Download</button>
-    <button id="themeToggle">Light/Dark</button>
-  </div>
-</header>
-
-<div class="layout">
-  <div class="editors">
-    <div class="tabs">
-      <div class="tab active" data-tab="html">HTML</div>
-      <div class="tab" data-tab="css">CSS</div>
-      <div class="tab" data-tab="js">JS</div>
+  <header>
+    <h1>CodeForge Mini HTML Code Editor</h1>
+    <div class="controls">
+      <button class="btn primary" id="runBtn">Run ▶</button>
+      <label class="btn" title="Auto run"><input id="autoRun" type="checkbox" style="margin-right:8px">Auto</label>
+      <button class="btn" id="downloadBtn">Download</button>
+      <button class="btn" id="themeBtn">Light/Dark</button>
     </div>
-    <textarea id="html" placeholder="HTML"></textarea>
-    <textarea id="css" placeholder="CSS"></textarea>
-    <textarea id="js" placeholder="JS"></textarea>
+  </header>
+
+  <div class="container">
+    <div class="left">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="tabs" id="tabs">
+          <div class="tab active" data-show="html">HTML</div>
+          <div class="tab" data-show="css">CSS</div>
+          <div class="tab" data-show="js">JS</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">CodeForge • Local</div>
+      </div>
+
+      <div class="edit-area">
+        <div class="pane" style="flex:1;min-width:0">
+          <div class="label">HTML</div>
+          <textarea id="htmlCode" class="code" spellcheck="false"></textarea>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:0;flex:1">
+          <div class="pane" style="flex:1">
+            <div class="label">CSS</div>
+            <textarea id="cssCode" class="code" spellcheck="false"></textarea>
+          </div>
+
+          <div class="pane" style="flex:1">
+            <div class="label">JavaScript</div>
+            <textarea id="jsCode" class="code" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="searchSaved" placeholder="Type to search saved words/snippets" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)">
+        <button class="btn" id="addSavedBtn">Save Snippet</button>
+        <button class="btn" id="manageSavedBtn">Manage</button>
+      </div>
+
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Tip: Tab inserts 4 spaces; Enter preserves indentation.</div>
+    </div>
+
+    <div class="gutter" id="gutter"><div class="bar"></div></div>
+
+    <div class="right">
+      <div class="preview-top">
+        <div style="font-size:13px;color:var(--muted)">Preview</div>
+        <div style="margin-left:auto;font-size:12px;color:var(--muted)" id="previewInfo">Ready</div>
+      </div>
+      <iframe id="preview" sandbox="allow-scripts allow-forms"></iframe>
+    </div>
   </div>
-  <div class="gutter" id="gutter"></div>
-  <iframe id="preview"></iframe>
-</div>
+
+  <div class="autocomplete" id="autocomplete" role="listbox" aria-hidden="true"></div>
 
 <script>
-  // Elements
-  const htmlEl = document.getElementById('html');
-  const cssEl = document.getElementById('css');
-  const jsEl = document.getElementById('js');
-  const preview = document.getElementById('preview');
-  const runBtn = document.getElementById('runBtn');
-  const autoRunCheckbox = document.getElementById('autoRun');
-  const downloadBtn = document.getElementById('downloadBtn');
-  const themeToggle = document.getElementById('themeToggle');
-  const tabs = document.querySelectorAll('.tab');
-  const textareas = {html: htmlEl, css: cssEl, js: jsEl};
+/* ------------------------------
+   Elements
+   ------------------------------ */
+const htmlEl = document.getElementById('htmlCode');
+const cssEl  = document.getElementById('cssCode');
+const jsEl   = document.getElementById('jsCode');
+const preview = document.getElementById('preview');
+const runBtn = document.getElementById('runBtn');
+const autoRun = document.getElementById('autoRun');
+const downloadBtn = document.getElementById('downloadBtn');
+const themeBtn = document.getElementById('themeBtn');
+const tabs = document.getElementById('tabs');
+const gutter = document.getElementById('gutter');
+const previewInfo = document.getElementById('previewInfo');
+const autocomplete = document.getElementById('autocomplete');
+const searchSaved = document.getElementById('searchSaved');
+const addSavedBtn = document.getElementById('addSavedBtn');
+const manageSavedBtn = document.getElementById('manageSavedBtn');
 
-  // Initial sample code
-  htmlEl.value = "<h1>Hello World!</h1><button onclick='alert(\"Hi!\")'>Click me</button>";
-  cssEl.value = "body{font-family:sans-serif;margin:20px} h1{color:#007acc} button{padding:6px 12px; border-radius:4px;}";
-  jsEl.value = "console.log('Hello from JS');";
+/* ------------------------------
+   Starter code
+   ------------------------------ */
+const sampleHTML = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>CodeForge Sample</title>
+  </head>
+  <body>
+    <h1>Hello from CodeForge!</h1>
+    <div class="box">Edit me</div>
+  </body>
+</html>`;
+const sampleCSS = `body{font-family:system-ui,Segoe UI,Roboto,sans-serif;padding:20px}
+h1{color:#2563eb}
+.box{padding:12px;border-radius:8px;background:#f3f4f6;color:#0b1220;margin-top:10px}`;
+const sampleJS = `document.querySelector('.box')?.addEventListener('click',()=>alert('Hello from CodeForge!'))`;
 
-  // Tab switching
-  tabs.forEach(tab=>{
-    tab.addEventListener('click', ()=>{
-      tabs.forEach(t=>t.classList.remove('active'));
-      tab.classList.add('active');
-      const t = tab.dataset.tab;
-      Object.keys(textareas).forEach(key => textareas[key].style.display = key===t ? 'block' : 'none');
-    });
-  });
+htmlEl.value = sampleHTML;
+cssEl.value = sampleCSS;
+jsEl.value = sampleJS;
 
-  // Run preview
-  function run() {
-    preview.srcdoc = `
-      <style>${cssEl.value}</style>
-      ${htmlEl.value}
-      <script>${jsEl.value}<\/script>
-    `;
-  }
+/* ------------------------------
+   Saved words/snippets (localStorage)
+   ------------------------------ */
+const STORAGE_KEY = 'codeforge_saved_words_v1';
+function loadSaved(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : defaultSaved();
+  } catch(e){ return defaultSaved(); }
+}
+function saveSaved(list){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+function defaultSaved(){
+  return [
+    "<!doctype html>", "<html>", "<head>", "<meta charset=\\\"utf-8\\\">", "<title></title>",
+    "<body>", "</body>", "</html>",
+    "display: flex;", "justify-content: center;", "align-items: center;",
+    "margin: 0;", "padding: 0;", "box-sizing: border-box;",
+    "flex-direction: column;", "position: absolute;", "position: relative;"
+  ];
+}
+let savedWords = loadSaved();
 
-  runBtn.addEventListener('click', run);
-  [htmlEl, cssEl, jsEl].forEach(el=>{
-    el.addEventListener('input', ()=> { if(autoRunCheckbox.checked) run(); });
-  });
+/* ------------------------------
+   Build preview content
+   ------------------------------ */
+function buildSrcDoc(){
+  const css = `<style>\n${cssEl.value}\n</style>`;
+  const js = `<script>\ntry{\n${jsEl.value}\n}catch(e){ console.error(e); }\n<\/script>`;
+  let out = htmlEl.value;
+  if (out.match(/<\/head>/i)) out = out.replace(/<\/head>/i, css + '\n</head>');
+  else out = css + '\n' + out;
+  if (out.match(/<\/body>/i)) out = out.replace(/<\/body>/i, js + '\n</body>');
+  else out = out + '\n' + js;
+  return out;
+}
+function run(){
+  preview.srcdoc = buildSrcDoc();
+  previewInfo.textContent = 'Updated: ' + new Date().toLocaleTimeString();
+}
 
-  // Download current code
-  downloadBtn.addEventListener('click', ()=>{
-    const blob = new Blob([`<style>${cssEl.value}</style>${htmlEl.value}<script>${jsEl.value}<\/script>`], {type:'text/html'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'index.html';
-    a.click();
-  });
+/* ------------------------------
+   Auto-run (debounced)
+   ------------------------------ */
+function debounce(fn,ms=350){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); } }
+const debRun = debounce(run, 400);
 
-  // Theme toggle
-  let darkMode = true;
-  themeToggle.addEventListener('click', ()=>{
-    darkMode = !darkMode;
-    if(darkMode){
-      document.body.style.background = "var(--bg)";
-      document.body.style.color = "var(--text)";
-      Object.values(textareas).forEach(t=>t.style.background = "var(--panel)");
-    } else {
-      document.body.style.background = "var(--bg-light)";
-      document.body.style.color = "var(--text-light)";
-      Object.values(textareas).forEach(t=>t.style.background = "var(--panel-light)");
-    }
-  });
+runBtn.addEventListener('click', run);
+[htmlEl, cssEl, jsEl].forEach(el=>{
+  el.addEventListener('input', ()=>{ if(autoRun.checked) debRun(); });
+});
 
-  // Resizable layout
-  const gutter = document.getElementById('gutter');
-  const layout = document.querySelector('.layout');
-  const editors = document.querySelector('.editors');
-  let dragging = false, startX, startWidth;
+/* ------------------------------
+   Tab switching logic
+   ------------------------------ */
+tabs.addEventListener('click', (ev)=>{
+  const btn = ev.target.closest('.tab');
+  if(!btn) return;
+  Array.from(tabs.children).forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const which = btn.dataset.show;
+  htmlEl.style.display = which==='html' ? 'block' : 'none';
+  cssEl.style.display  = which==='css' ? 'block' : 'none';
+  jsEl.style.display   = which==='js' ? 'block' : 'none';
+});
+
+/* ------------------------------
+   Resizable gutter
+   ------------------------------ */
+(function(){
+  let dragging=false, startX=0, startW=0;
   gutter.addEventListener('mousedown', e=>{
-    dragging = true;
-    startX = e.clientX;
-    startWidth = editors.getBoundingClientRect().width;
-    document.body.style.cursor = 'col-resize';
+    dragging=true; startX=e.clientX; startW = document.querySelector('.left').getBoundingClientRect().width;
+    document.body.style.cursor='col-resize'; document.body.style.userSelect='none';
   });
   window.addEventListener('mousemove', e=>{
     if(!dragging) return;
     const dx = e.clientX - startX;
-    editors.style.flex = 'none';
-    editors.style.width = startWidth + dx + 'px';
+    const newW = Math.max(220, Math.min(window.innerWidth-220, startW + dx));
+    document.querySelector('.left').style.width = newW + 'px';
   });
-  window.addEventListener('mouseup', ()=>{ dragging=false; document.body.style.cursor=''; });
+  window.addEventListener('mouseup', ()=>{ dragging=false; document.body.style.cursor=''; document.body.style.userSelect=''; });
+})();
 
-  // Show only HTML editor by default
-  Object.keys(textareas).forEach(key => textareas[key].style.display = key==='html'?'block':'none');
-  run();
+/* ------------------------------
+   Smart Tab & Enter (works in all editors)
+   ------------------------------ */
+function installSmartIndent(el){
+  el.addEventListener('keydown', (e)=>{
+    // we handle Tab and Enter manually to ensure proper cursor placement
+    const start = el.selectionStart, end = el.selectionEnd, val = el.value;
+    if(e.key === 'Tab'){
+      e.preventDefault();
+      const insert = '    '; // 4 spaces
+      el.value = val.slice(0,start) + insert + val.slice(end);
+      el.selectionStart = el.selectionEnd = start + insert.length;
+      return;
+    }
+
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      // Find indentation of current line
+      const lineStart = val.lastIndexOf('\n', start-1) + 1;
+      const line = val.slice(lineStart, start);
+      const indentMatch = line.match(/^[\t ]*/);
+      const indent = indentMatch ? indentMatch[0] : '';
+      // Insert newline + same indent
+      el.value = val.slice(0,start) + '\n' + indent + val.slice(end);
+      // Put cursor after inserted indentation (same column as previous line)
+      el.selectionStart = el.selectionEnd = start + 1 + indent.length;
+      return;
+    }
+    // Allow other keys through
+  });
+}
+// Install on all three editors
+[htmlEl, cssEl, jsEl].forEach(installSmartIndent);
+
+/* ------------------------------
+   Autocomplete (Option C)
+   ------------------------------ */
+const builtins = ['<div>','<span>','<h1>','<h2>','<p>','<a href="">','<img src="" alt="">','flex','display','justify-content','align-items','margin','padding','position','absolute','relative','transform'];
+function getSuggestions(prefix){
+  const low = prefix.toLowerCase();
+  const list = [...new Set([...savedWords, ...builtins])];
+  return list.filter(x => x.toLowerCase().includes(low)).slice(0,12);
+}
+
+function showAutocompleteFor(editorEl){
+  const cursor = editorEl.selectionStart;
+  const text = editorEl.value;
+  // token start: go backwards until whitespace or start
+  let i = cursor - 1;
+  while(i >= 0 && !/\s/.test(text[i])) i--;
+  const tokenStart = i + 1;
+  const token = text.slice(tokenStart, cursor);
+  if(!token || token.trim()===''){ autocomplete.style.display='none'; return; }
+  const suggestions = getSuggestions(token);
+  if(suggestions.length === 0){ autocomplete.style.display='none'; return; }
+
+  const rect = editorEl.getBoundingClientRect();
+  const lines = text.slice(0, cursor).split('\n');
+  const row = lines.length - 1;
+  const top = rect.top + 12 + row * 20;
+  const left = rect.left + 20 + (lines[row] ? lines[row].length * 7 : 0);
+  autocomplete.style.left = left + 'px';
+  autocomplete.style.top = top + 'px';
+  autocomplete.innerHTML = suggestions.map(s => `<div class="ac-item" data-val="${escapeHtml(s)}">${escapeHtml(s)}</div>`).join('');
+  autocomplete.style.display = 'block';
+}
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+[htmlEl, cssEl, jsEl].forEach(el=>{
+  el.addEventListener('keyup', (ev)=>{
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Escape','Enter','Tab'].includes(ev.key)) return;
+    showAutocompleteFor(el);
+  });
+  el.addEventListener('click', ()=>{ autocomplete.style.display='none'; });
+});
+
+autocomplete.addEventListener('click', (ev)=>{
+  const item = ev.target.closest('.ac-item');
+  if(!item) return;
+  const active = document.activeElement;
+  if(!active || active.tagName !== 'TEXTAREA') return;
+  const val = item.dataset.val;
+  insertAtCursor(active, val);
+  autocomplete.style.display = 'none';
+});
+
+function insertAtCursor(el, text){
+  const start = el.selectionStart, end = el.selectionEnd, v = el.value;
+  el.value = v.slice(0,start) + text + v.slice(end);
+  el.selectionStart = el.selectionEnd = start + text.length;
+  el.focus();
+}
+
+/* ------------------------------
+   Search saved list filter
+   ------------------------------ */
+searchSaved.addEventListener('input', ()=>{
+  const q = searchSaved.value.trim().toLowerCase();
+  if(!q){ autocomplete.style.display='none'; return; }
+  const results = savedWords.filter(s => s.toLowerCase().includes(q)).slice(0,12);
+  if(results.length===0){ autocomplete.style.display='none'; return; }
+  const rect = searchSaved.getBoundingClientRect();
+  autocomplete.style.left = rect.left + 'px';
+  autocomplete.style.top = (rect.bottom + 6) + 'px';
+  autocomplete.innerHTML = results.map(s => `<div class="ac-item" data-val="${escapeHtml(s)}">${escapeHtml(s)}</div>`).join('');
+  autocomplete.style.display='block';
+});
+
+/* ------------------------------
+   Add snippet from selection / line
+   ------------------------------ */
+addSavedBtn.addEventListener('click', ()=>{
+  const active = document.activeElement;
+  let snippet = '';
+  if(active && active.tagName === 'TEXTAREA' && active.selectionStart !== active.selectionEnd){
+    snippet = active.value.substring(active.selectionStart, active.selectionEnd).trim();
+  } else {
+    const el = active && active.tagName==='TEXTAREA' ? active : htmlEl;
+    const pos = el.selectionStart;
+    const lineStart = el.value.lastIndexOf('\n', pos-1) + 1;
+    const lineEnd = el.value.indexOf('\n', pos);
+    snippet = el.value.slice(lineStart, lineEnd === -1 ? undefined : lineEnd).trim();
+  }
+  if(!snippet){ alert('Select some code or place cursor on a line to save as snippet.'); return; }
+  savedWords.unshift(snippet);
+  savedWords = Array.from(new Set(savedWords)).slice(0,200);
+  saveSaved(savedWords);
+  alert('Saved snippet.');
+});
+
+/* ------------------------------
+   Manage saved list
+   ------------------------------ */
+manageSavedBtn.addEventListener('click', ()=>{
+  const list = savedWords.join('\n');
+  const edited = prompt('Edit saved snippets (one per line):', list);
+  if(edited === null) return;
+  const arr = edited.split('\n').map(s => s.trim()).filter(Boolean);
+  savedWords = Array.from(new Set(arr)).slice(0,200);
+  saveSaved(savedWords);
+  alert('Saved list updated.');
+});
+
+/* ------------------------------
+   Download file
+   ------------------------------ */
+downloadBtn.addEventListener('click', ()=>{
+  const content = buildSrcDoc();
+  const blob = new Blob([content], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'codeforge_page.html';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ------------------------------
+   Theme toggle
+   ------------------------------ */
+let dark = true;
+themeBtn.addEventListener('click', ()=>{
+  dark = !dark;
+  document.body.className = dark ? '' : 'light';
+});
+
+/* ------------------------------
+   Init & accessibility
+   ------------------------------ */
+htmlEl.focus();
+htmlEl.style.display='block'; cssEl.style.display='none'; jsEl.style.display='none';
+run(); // initial preview
 </script>
 </body>
 </html>
