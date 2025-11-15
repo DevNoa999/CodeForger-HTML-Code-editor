@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeForger html code Editor</title>
+<style>
+  :root {
+    --bg:#1e1e1e;
+    --bg-light:#f3f3f3;
+    --text:#d4d4d4;
+    --text-light:#1e1e1e;
+    --panel:#2d2d2d;
+    --panel-light:#fff;
+    --accent:#007acc;
+    --tab-active:#007acc;
+    --tab-text:#ccc;
+    --tab-text-light:#333; 
+  }
+
+  body {margin:0;font-family: monospace; display:flex; flex-direction:column; height:100vh; background:var(--bg); color:var(--text);}
+  header {display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:var(--panel);}
+  header h1 {margin:0; font-size:16px;}
+  .controls {display:flex; gap:8px; align-items:center;}
+  button, input[type=checkbox]{cursor:pointer; font-size:13px;}
+  .layout {flex:1; display:flex; overflow:hidden;}
+  .editors {display:flex; flex-direction:column; flex:1; min-width:200px; gap:4px;}
+  .tabs {display:flex; gap:4px; margin-bottom:4px;}
+  .tab {padding:4px 8px; border-radius:4px; background:var(--panel); color:var(--tab-text);}
+  .tab.active {background:var(--tab-active); color:#fff;}
+  textarea {flex:1; width:100%; resize:none; border:none; outline:none; padding:6px; background:var(--panel); color:var(--text);}
+  iframe {flex:1; border:none;}
+  .gutter {width:6px; cursor:col-resize; background:rgba(255,255,255,0.1);}
+</style>
+</head>
+<body>
+<header>
+  <h1>CodeForger html Editor</h1>
+  <div class="controls">
+    <button id="runBtn">Run ▶</button>
+    <label><input type="checkbox" id="autoRun"> Auto</label>
+    <button id="downloadBtn">Download</button>
+    <button id="themeToggle">Light/Dark</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="editors">
+    <div class="tabs">
+      <div class="tab active" data-tab="html">HTML</div>
+      <div class="tab" data-tab="css">CSS</div>
+      <div class="tab" data-tab="js">JS</div>
+    </div>
+    <textarea id="html" placeholder="HTML"></textarea>
+    <textarea id="css" placeholder="CSS"></textarea>
+    <textarea id="js" placeholder="JS"></textarea>
+  </div>
+  <div class="gutter" id="gutter"></div>
+  <iframe id="preview"></iframe>
+</div>
+
+<script>
+  // Elements
+  const htmlEl = document.getElementById('html');
+  const cssEl = document.getElementById('css');
+  const jsEl = document.getElementById('js');
+  const preview = document.getElementById('preview');
+  const runBtn = document.getElementById('runBtn');
+  const autoRunCheckbox = document.getElementById('autoRun');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const themeToggle = document.getElementById('themeToggle');
+  const tabs = document.querySelectorAll('.tab');
+  const textareas = {html: htmlEl, css: cssEl, js: jsEl};
+
+  // Initial sample code
+  htmlEl.value = "<h1>Hello World!</h1><button onclick='alert(\"Hi!\")'>Click me</button>";
+  cssEl.value = "body{font-family:sans-serif;margin:20px} h1{color:#007acc} button{padding:6px 12px; border-radius:4px;}";
+  jsEl.value = "console.log('Hello from JS');";
+
+  // Tab switching
+  tabs.forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      tabs.forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      const t = tab.dataset.tab;
+      Object.keys(textareas).forEach(key => textareas[key].style.display = key===t ? 'block' : 'none');
+    });
+  });
+
+  // Run preview
+  function run() {
+    preview.srcdoc = `
+      <style>${cssEl.value}</style>
+      ${htmlEl.value}
+      <script>${jsEl.value}<\/script>
+    `;
+  }
+
+  runBtn.addEventListener('click', run);
+  [htmlEl, cssEl, jsEl].forEach(el=>{
+    el.addEventListener('input', ()=> { if(autoRunCheckbox.checked) run(); });
+  });
+
+  // Download current code
+  downloadBtn.addEventListener('click', ()=>{
+    const blob = new Blob([`<style>${cssEl.value}</style>${htmlEl.value}<script>${jsEl.value}<\/script>`], {type:'text/html'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'index.html';
+    a.click();
+  });
+
+  // Theme toggle
+  let darkMode = true;
+  themeToggle.addEventListener('click', ()=>{
+    darkMode = !darkMode;
+    if(darkMode){
+      document.body.style.background = "var(--bg)";
+      document.body.style.color = "var(--text)";
+      Object.values(textareas).forEach(t=>t.style.background = "var(--panel)");
+    } else {
+      document.body.style.background = "var(--bg-light)";
+      document.body.style.color = "var(--text-light)";
+      Object.values(textareas).forEach(t=>t.style.background = "var(--panel-light)");
+    }
+  });
+
+  // Resizable layout
+  const gutter = document.getElementById('gutter');
+  const layout = document.querySelector('.layout');
+  const editors = document.querySelector('.editors');
+  let dragging = false, startX, startWidth;
+  gutter.addEventListener('mousedown', e=>{
+    dragging = true;
+    startX = e.clientX;
+    startWidth = editors.getBoundingClientRect().width;
+    document.body.style.cursor = 'col-resize';
+  });
+  window.addEventListener('mousemove', e=>{
+    if(!dragging) return;
+    const dx = e.clientX - startX;
+    editors.style.flex = 'none';
+    editors.style.width = startWidth + dx + 'px';
+  });
+  window.addEventListener('mouseup', ()=>{ dragging=false; document.body.style.cursor=''; });
+
+  // Show only HTML editor by default
+  Object.keys(textareas).forEach(key => textareas[key].style.display = key==='html'?'block':'none');
+  run();
+</script>
+</body>
+</html>
